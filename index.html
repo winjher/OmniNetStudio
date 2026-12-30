@@ -398,13 +398,16 @@
     .sidebar-left {
       position: fixed; top: 0; bottom: 0; left: 0; width: 82vw; max-width: 300px; min-width: 0;
       z-index: 60; box-shadow: 0 10px 28px rgba(0,0,0,0.22);
+      transform: translateX(0); transition: transform 0.25s ease;
     }
-    .sidebar-left.collapsed { transform: translateX(-100%); width: 82vw; }
+    .sidebar-left.collapsed { transform: translateX(-105%); width: 82vw; min-width: 0; }
     .sidebar-right {
       position: fixed; top: 0; bottom: 0; right: 0; width: 88vw; max-width: 360px; min-width: 0;
       z-index: 60; box-shadow: 0 10px 28px rgba(0,0,0,0.22);
+      transform: translateX(0); transition: transform 0.25s ease;
     }
-    .sidebar-right.collapsed { transform: translateX(100%); width: 88vw; }
+    .sidebar-right.collapsed { transform: translateX(105%); width: 88vw; min-width: 0; }
+    .mobile-drawer-head { display: flex !important; }
     .mobile-nav { display: flex; }
     .app-footer { font-size: 10px; padding: 5px 8px; flex-wrap: wrap; text-align: center; }
     .toast { bottom: 72px; right: 12px; left: 12px; text-align: center; }
@@ -475,7 +478,11 @@
 
     <div class="workspace">
       <aside class="sidebar-left" id="sidebar-left">
-        <div class="sec-title"><span>Device Palette</span><span class="badge" style="background:var(--lavender);">9</span></div>
+        <div class="mobile-drawer-head" style="display:none; align-items:center; justify-content:space-between; padding:10px 12px; border-bottom:1px solid var(--border); background:var(--lavender-soft);">
+          <strong style="font-size:12px; color:var(--lavender);">Device Palette</strong>
+          <button class="btn btn-xs" id="btn-close-left" type="button">« Close</button>
+        </div>
+        <div class="sec-title"><span>Device Palette</span><span class="badge" style="background:var(--lavender);">10</span></div>
         <div class="palette-grid" id="device-palette"></div>
 
         <div class="sec-title"><span>Cabling &amp; Tools</span><span id="cable-status-badge" style="color:var(--lavender);">Select</span></div>
@@ -518,6 +525,10 @@
       </div>
 
       <aside class="sidebar-right" id="sidebar-right">
+        <div class="mobile-drawer-head" style="display:none; align-items:center; justify-content:space-between; padding:10px 12px; border-bottom:1px solid var(--border); background:var(--lavender-soft);">
+          <button class="btn btn-xs" id="btn-close-right" type="button">Close »</button>
+          <strong style="font-size:12px; color:var(--lavender);">Inspector / AI / CLI</strong>
+        </div>
         <div class="tabs">
           <button class="tab-btn active" data-tab="ai">AI Architect</button>
           <button class="tab-btn" data-tab="inspector">Inspector</button>
@@ -883,6 +894,7 @@
 
   const DEVICE_TYPES = [
     { type: 'router',   label: 'Router',        defaultVlan: 99, prefix: 'R' },
+    { type: 'firewall', label: 'Firewall',      defaultVlan: 99, prefix: 'FW' },
     { type: 'l3switch', label: 'Core Switch',   defaultVlan: 99, prefix: 'SW-CORE' },
     { type: 'l2switch', label: 'Access Switch', defaultVlan: 10, prefix: 'SW-ACC' },
     { type: 'pc',       label: 'PC / WS',       defaultVlan: 10, prefix: 'PC' },
@@ -938,6 +950,7 @@
     const s = `stroke="${color}" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"`;
     switch (type) {
       case 'router':   return `<svg width="26" height="26" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" ${s} fill="#F5F3FF"/><path d="M8 12h8M12 8v8" ${s}/></svg>`;
+      case 'firewall': return `<svg width="26" height="26" viewBox="0 0 24 24"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7l8-4z" ${s} fill="#FFEBEE"/><path d="M9 12l2 2 4-4" ${s}/></svg>`;
       case 'l3switch': return `<svg width="26" height="26" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2" ${s} fill="#F5F3FF"/><path d="M7 10h10M7 14h10" ${s}/></svg>`;
       case 'l2switch': return `<svg width="26" height="26" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="2" ${s} fill="#F7FEE7"/><path d="M6 12h12" ${s}/></svg>`;
       case 'pc':       return `<svg width="24" height="24" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2" ${s}/><path d="M8 20h8M12 16v4" ${s}/></svg>`;
@@ -1187,6 +1200,8 @@
     syncMobileBackdrop();
   });
   $('mobile-backdrop').addEventListener('click', closeDrawersOnMobile);
+  $('btn-close-left').addEventListener('click', closeDrawersOnMobile);
+  $('btn-close-right').addEventListener('click', closeDrawersOnMobile);
   $('mnav-palette').addEventListener('click', () => {
     setSuite('omnivlan');
     $('sidebar-right').classList.add('collapsed'); $('btn-toggle-right').classList.remove('active');
@@ -1594,7 +1609,10 @@
   renderAll();
   renderQuiz();
   if (isMobile()) closeDrawersOnMobile();
-    if ('serviceWorker' in navigator) {
+      if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js');
     }
 })();
+</script>
+</body>
+</html>
