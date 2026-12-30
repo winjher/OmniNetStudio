@@ -187,6 +187,24 @@
   }
   .palette-item:hover { border-color: var(--lavender-light); background: var(--lavender-soft); }
   .palette-item span { font-size: 10.5px; font-weight: 600; color: var(--text); text-align: center; }
+  .palette-item.disabled { opacity: 0.45; background: var(--bg-subtle); border-style: dashed; }
+
+  /* OmniVLAN-style Switch Toggle */
+  .omni-switch {
+    position: relative; display: inline-flex; align-items: center; width: 32px; height: 18px;
+    border-radius: 999px; background: var(--lavender); border: 1px solid var(--lavender);
+    cursor: pointer; transition: background 0.18s ease, border-color 0.18s ease; padding: 0; flex-shrink: 0;
+  }
+  .omni-switch::after {
+    content: ""; width: 12px; height: 12px; border-radius: 50%; background: #FFFFFF;
+    transform: translateX(15px); transition: transform 0.18s ease; box-shadow: 0 1px 2px rgba(15,23,42,0.25);
+  }
+  .omni-switch.off { background: #CBD5E1; border-color: #94A3B8; }
+  .omni-switch.off::after { transform: translateX(2px); }
+  .palette-toggle-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 0 12px 8px; font-size: 10.5px; color: var(--text-muted);
+  }
 
   .cable-options { display: flex; flex-direction: column; gap: 6px; padding: 0 12px 10px; }
   .cable-btn {
@@ -482,11 +500,15 @@
           <strong style="font-size:12px; color:var(--lavender);">Device Palette</strong>
           <button class="btn btn-xs" id="btn-close-left" type="button">« Close</button>
         </div>
-        <div class="sec-title"><span>Device Palette</span><span class="badge" style="background:var(--lavender);">10</span></div>
+        <div class="sec-title"><span>Device Palette</span><span style="display:flex; align-items:center; gap:5px;"><button class="btn btn-xs" id="btn-toggle-all-palettes" type="button" title="Expand or collapse all sections">Toggle All</button><span class="badge" style="background:var(--lavender);">14</span></span></div>
+        <div class="palette-toggle-bar">
+          <span>Enable All Devices</span>
+          <button type="button" class="omni-switch" id="omni-switch-all" aria-label="Toggle all palette devices" title="Toggle all palette devices"></button>
+        </div>
         <div class="palette-grid" id="device-palette"></div>
 
-        <div class="sec-title"><span>Cabling &amp; Tools</span><span id="cable-status-badge" style="color:var(--lavender);">Select</span></div>
-        <div class="cable-options">
+        <div class="sec-title" data-collapse-target="cable-options" style="cursor:pointer;"><span>Cabling &amp; Tools</span><span id="cable-status-badge" style="color:var(--lavender);">Select ▾</span></div>
+        <div class="cable-options" id="cable-options">
           <button class="cable-btn active" data-cable="select"><span class="cable-swatch" style="background:#64748B;"></span>Select / Drag Mode</button>
           <button class="cable-btn" data-cable="straight"><span class="cable-swatch" style="background:#65A30D;"></span>Copper Straight</button>
           <button class="cable-btn" data-cable="crossover"><span class="cable-swatch" style="background:#D97706;"></span>Copper Crossover</button>
@@ -494,8 +516,8 @@
           <button class="btn btn-danger btn-xs" id="btn-clear-links" style="justify-content:center;">Clear All Links</button>
         </div>
 
-        <div class="sec-title">
-          <span>VLAN Legend</span>
+        <div class="sec-title" data-collapse-target="vlan-legend" style="cursor:pointer;">
+          <span>VLAN Legend ▾</span>
           <button class="btn btn-soft btn-xs" id="btn-manage-vlans">Manage</button>
         </div>
         <div class="vlan-legend" id="vlan-legend"></div>
@@ -897,6 +919,10 @@
     { type: 'firewall', label: 'Firewall',      defaultVlan: 99, prefix: 'FW' },
     { type: 'l3switch', label: 'Core Switch',   defaultVlan: 99, prefix: 'SW-CORE' },
     { type: 'l2switch', label: 'Access Switch', defaultVlan: 10, prefix: 'SW-ACC' },
+    { type: 'agentpc',  label: 'Agent PC',      defaultVlan: 10, prefix: 'AGT-PC' },
+    { type: 'qadesk',   label: 'QA LeadDesk',   defaultVlan: 40, prefix: 'QA-DESK' },
+    { type: 'crmpbx',   label: 'CRM / PBX SRV', defaultVlan: 20, prefix: 'CRM-PBX' },
+    { type: 'cctvnvr',  label: 'CCTV / NVR',    defaultVlan: 99, prefix: 'CCTV-NVR' },
     { type: 'pc',       label: 'PC / WS',       defaultVlan: 10, prefix: 'PC' },
     { type: 'laptop',   label: 'Laptop',        defaultVlan: 30, prefix: 'LT' },
     { type: 'phone',    label: 'IP Phone',      defaultVlan: 30, prefix: 'VOIP' },
@@ -951,6 +977,10 @@
     switch (type) {
       case 'router':   return `<svg width="26" height="26" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" ${s} fill="#F5F3FF"/><path d="M8 12h8M12 8v8" ${s}/></svg>`;
       case 'firewall': return `<svg width="26" height="26" viewBox="0 0 24 24"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7l8-4z" ${s} fill="#FFEBEE"/><path d="M9 12l2 2 4-4" ${s}/></svg>`;
+      case 'agentpc':  return `<svg width="24" height="24" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="11" rx="2" ${s} fill="#F7FEE7"/><path d="M8 19h8M12 15v4M6 9h5" ${s}/></svg>`;
+      case 'qadesk':   return `<svg width="24" height="24" viewBox="0 0 24 24"><rect x="2" y="5" width="9" height="8" rx="1.5" ${s} fill="#FFFBEB"/><rect x="13" y="5" width="9" height="8" rx="1.5" ${s} fill="#FFFBEB"/><path d="M6 18h12M12 13v5" ${s}/></svg>`;
+      case 'crmpbx':   return `<svg width="24" height="24" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2" ${s} fill="#F5F3FF"/><path d="M8 8h8M8 12h8M8 16h5" ${s}/></svg>`;
+      case 'cctvnvr':  return `<svg width="24" height="24" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="9" rx="2" ${s} fill="#F1F5F9"/><path d="M16 10l5-3v7l-5-3z" ${s}/><circle cx="9" cy="18" r="1.5" fill="${color}"/></svg>`;
       case 'l3switch': return `<svg width="26" height="26" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2" ${s} fill="#F5F3FF"/><path d="M7 10h10M7 14h10" ${s}/></svg>`;
       case 'l2switch': return `<svg width="26" height="26" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="2" ${s} fill="#F7FEE7"/><path d="M6 12h12" ${s}/></svg>`;
       case 'pc':       return `<svg width="24" height="24" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2" ${s}/><path d="M8 20h8M12 16v4" ${s}/></svg>`;
@@ -1254,12 +1284,84 @@
     DEVICE_TYPES.forEach(d => {
       const item = document.createElement('div');
       item.className = 'palette-item'; item.draggable = true;
-      item.innerHTML = `${getDeviceIcon(d.type, '#7C3AED')}<span>${d.label}</span>`;
-      item.addEventListener('dragstart', e => e.dataTransfer.setData('text/plain', d.type));
-      item.addEventListener('click', () => spawnNode(d.type, 460 + (Math.random()*80-40), 300 + (Math.random()*60-30)));
+      item.innerHTML = `
+        <div style="width:100%; display:flex; align-items:center; justify-content:space-between; gap:4px;">
+          <span class="palette-state-lbl" style="font-size:9px; font-weight:700; color:var(--lavender);">ON</span>
+          <button type="button" class="omni-switch" data-pal-toggle="${d.type}" aria-label="Toggle ${d.label}" title="Toggle ${d.label}"></button>
+        </div>
+        ${getDeviceIcon(d.type, '#7C3AED')}<span>${d.label}</span>`;
+      const togBtn = item.querySelector('[data-pal-toggle]');
+      const stateLbl = item.querySelector('.palette-state-lbl');
+      togBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOff = item.dataset.disabled === '1';
+        item.dataset.disabled = isOff ? '0' : '1';
+        item.draggable = isOff;
+        item.classList.toggle('disabled', !isOff);
+        togBtn.classList.toggle('off', !isOff);
+        stateLbl.textContent = isOff ? 'ON' : 'OFF';
+        stateLbl.style.color = isOff ? 'var(--lavender)' : 'var(--text-muted)';
+        syncMasterSwitch();
+      });
+      item.addEventListener('dragstart', e => {
+        if (item.dataset.disabled === '1') { e.preventDefault(); return; }
+        e.dataTransfer.setData('text/plain', d.type);
+      });
+      item.addEventListener('click', () => {
+        if (item.dataset.disabled === '1') { showToast(`${d.label} is toggled OFF.`); return; }
+        spawnNode(d.type, 460 + (Math.random()*80-40), 300 + (Math.random()*60-30));
+      });
       el.appendChild(item);
     });
+    syncMasterSwitch();
   }
+
+  function syncMasterSwitch() {
+    const master = $('omni-switch-all');
+    if (!master) return;
+    const items = [...document.querySelectorAll('#device-palette .palette-item')];
+    const allOn = items.length > 0 && items.every(i => i.dataset.disabled !== '1');
+    master.classList.toggle('off', !allOn);
+  }
+
+  $('omni-switch-all')?.addEventListener('click', () => {
+    const master = $('omni-switch-all');
+    const turnOn = master.classList.contains('off');
+    document.querySelectorAll('#device-palette .palette-item').forEach(item => {
+      const togBtn = item.querySelector('[data-pal-toggle]');
+      const stateLbl = item.querySelector('.palette-state-lbl');
+      item.dataset.disabled = turnOn ? '0' : '1';
+      item.draggable = turnOn;
+      item.classList.toggle('disabled', !turnOn);
+      if (togBtn) togBtn.classList.toggle('off', !turnOn);
+      if (stateLbl) {
+        stateLbl.textContent = turnOn ? 'ON' : 'OFF';
+        stateLbl.style.color = turnOn ? 'var(--lavender)' : 'var(--text-muted)';
+      }
+    });
+    master.classList.toggle('off', !turnOn);
+    showToast(turnOn ? 'All palette devices enabled.' : 'All palette devices disabled.');
+  });
+
+  // Collapsible palette sections & Toggle All
+  let allSectionsCollapsed = false;
+  document.querySelectorAll('[data-collapse-target]').forEach(hdr => {
+    hdr.addEventListener('click', (e) => {
+      if (e.target.closest('button')) return;
+      const target = $(hdr.dataset.collapseTarget);
+      if (!target) return;
+      const hidden = target.style.display === 'none';
+      target.style.display = hidden ? '' : 'none';
+    });
+  });
+  $('btn-toggle-all-palettes').addEventListener('click', () => {
+    allSectionsCollapsed = !allSectionsCollapsed;
+    ['device-palette', 'cable-options', 'vlan-legend'].forEach(id => {
+      const el = $(id);
+      if (el) el.style.display = allSectionsCollapsed ? 'none' : '';
+    });
+    $('btn-toggle-all-palettes').textContent = allSectionsCollapsed ? 'Show All' : 'Toggle All';
+  });
 
   function spawnNode(type, x, y) {
     const def = DEVICE_TYPES.find(d => d.type === type) || DEVICE_TYPES[3];
@@ -1609,10 +1711,11 @@
   renderAll();
   renderQuiz();
   if (isMobile()) closeDrawersOnMobile();
+})();
+
       if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js');
     }
-})();
 </script>
 </body>
 </html>
