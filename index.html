@@ -370,10 +370,44 @@
   }
   .toast.show { opacity: 1; }
 
+  /* Mobile Drawer Backdrop & Bottom Bar */
+  .mobile-backdrop {
+    display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.35); z-index: 55;
+  }
+  .mobile-backdrop.open { display: block; }
+  .mobile-nav {
+    display: none; background: #FFFFFF; border-top: 1px solid var(--border);
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    align-items: center; justify-content: space-around; gap: 4px; flex-shrink: 0; z-index: 70;
+  }
+  .mobile-nav-btn {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px;
+    border: 1px solid transparent; background: transparent; color: var(--text-muted);
+    font-size: 10.5px; font-weight: 700; padding: 6px 4px; border-radius: 8px; cursor: pointer;
+  }
+  .mobile-nav-btn.active { background: var(--lavender-soft); color: var(--lavender); border-color: var(--lavender-border); }
+
   @media (max-width: 900px) {
-    .lvn-layout { grid-template-columns: 1fr; }
-    .sidebar-left { position: fixed; top: var(--topbar-h); bottom: 32px; left: 0; z-index: 60; box-shadow: 0 10px 28px rgba(0,0,0,0.18); }
-    .sidebar-right { position: fixed; top: var(--topbar-h); bottom: 32px; right: 0; z-index: 60; box-shadow: 0 10px 28px rgba(0,0,0,0.18); }
+    .topbar { padding: 6px 10px; gap: 6px; }
+    .brand-text h1 { font-size: 13px; }
+    .suite-tabs { order: 3; width: 100%; justify-content: center; }
+    .suite-tab { flex: 1; text-align: center; padding: 6px 8px; }
+    .topbar-actions { gap: 4px; }
+    .topbar-actions .btn { padding: 5px 8px; font-size: 11px; }
+    .lvn-layout { grid-template-columns: 1fr; padding: 12px; gap: 12px; }
+    .sidebar-left {
+      position: fixed; top: 0; bottom: 0; left: 0; width: 82vw; max-width: 300px; min-width: 0;
+      z-index: 60; box-shadow: 0 10px 28px rgba(0,0,0,0.22);
+    }
+    .sidebar-left.collapsed { transform: translateX(-100%); width: 82vw; }
+    .sidebar-right {
+      position: fixed; top: 0; bottom: 0; right: 0; width: 88vw; max-width: 360px; min-width: 0;
+      z-index: 60; box-shadow: 0 10px 28px rgba(0,0,0,0.22);
+    }
+    .sidebar-right.collapsed { transform: translateX(100%); width: 88vw; }
+    .mobile-nav { display: flex; }
+    .app-footer { font-size: 10px; padding: 5px 8px; flex-wrap: wrap; text-align: center; }
+    .toast { bottom: 72px; right: 12px; left: 12px; text-align: center; }
   }
 </style>
 </head>
@@ -626,6 +660,17 @@
       </div>
     </div>
   </section>
+
+  <!-- Mobile Drawer Backdrop -->
+  <div class="mobile-backdrop" id="mobile-backdrop"></div>
+
+  <!-- Mobile Bottom Navigation Bar -->
+  <nav class="mobile-nav" aria-label="Mobile Navigation">
+    <button class="mobile-nav-btn" id="mnav-palette"><span>🧰</span><span>Palette</span></button>
+    <button class="mobile-nav-btn active" id="mnav-canvas"><span>🗺️</span><span>Canvas</span></button>
+    <button class="mobile-nav-btn" id="mnav-inspector"><span>🤖</span><span>AI / CLI</span></button>
+    <button class="mobile-nav-btn" id="mnav-lvn"><span>📡</span><span>Tracer</span></button>
+  </nav>
 
   <!-- Footer -->
   <footer class="app-footer">
@@ -1114,8 +1159,57 @@
   });
 
   /* Sidebars & Tabs */
-  $('btn-toggle-left').addEventListener('click', () => { $('sidebar-left').classList.toggle('collapsed'); $('btn-toggle-left').classList.toggle('active'); });
-  $('btn-toggle-right').addEventListener('click', () => { $('sidebar-right').classList.toggle('collapsed'); $('btn-toggle-right').classList.toggle('active'); });
+  const isMobile = () => window.matchMedia('(max-width: 900px)').matches;
+  const syncMobileBackdrop = () => {
+    const anyOpen = isMobile() && (!$('sidebar-left').classList.contains('collapsed') || !$('sidebar-right').classList.contains('collapsed'));
+    $('mobile-backdrop').classList.toggle('open', anyOpen);
+  };
+  const closeDrawersOnMobile = () => {
+    if (!isMobile()) return;
+    $('sidebar-left').classList.add('collapsed');
+    $('sidebar-right').classList.add('collapsed');
+    $('btn-toggle-left').classList.remove('active');
+    $('btn-toggle-right').classList.remove('active');
+    syncMobileBackdrop();
+  };
+  $('btn-toggle-left').addEventListener('click', () => {
+    const willOpen = $('sidebar-left').classList.contains('collapsed');
+    if (isMobile() && willOpen) { $('sidebar-right').classList.add('collapsed'); $('btn-toggle-right').classList.remove('active'); }
+    $('sidebar-left').classList.toggle('collapsed');
+    $('btn-toggle-left').classList.toggle('active');
+    syncMobileBackdrop();
+  });
+  $('btn-toggle-right').addEventListener('click', () => {
+    const willOpen = $('sidebar-right').classList.contains('collapsed');
+    if (isMobile() && willOpen) { $('sidebar-left').classList.add('collapsed'); $('btn-toggle-left').classList.remove('active'); }
+    $('sidebar-right').classList.toggle('collapsed');
+    $('btn-toggle-right').classList.toggle('active');
+    syncMobileBackdrop();
+  });
+  $('mobile-backdrop').addEventListener('click', closeDrawersOnMobile);
+  $('mnav-palette').addEventListener('click', () => {
+    setSuite('omnivlan');
+    $('sidebar-right').classList.add('collapsed'); $('btn-toggle-right').classList.remove('active');
+    $('sidebar-left').classList.remove('collapsed'); $('btn-toggle-left').classList.add('active');
+    document.querySelectorAll('.mobile-nav-btn').forEach(b => b.classList.toggle('active', b.id === 'mnav-palette'));
+    syncMobileBackdrop();
+  });
+  $('mnav-canvas').addEventListener('click', () => {
+    setSuite('omnivlan'); closeDrawersOnMobile();
+    document.querySelectorAll('.mobile-nav-btn').forEach(b => b.classList.toggle('active', b.id === 'mnav-canvas'));
+  });
+  $('mnav-inspector').addEventListener('click', () => {
+    setSuite('omnivlan');
+    $('sidebar-left').classList.add('collapsed'); $('btn-toggle-left').classList.remove('active');
+    $('sidebar-right').classList.remove('collapsed'); $('btn-toggle-right').classList.add('active');
+    document.querySelectorAll('.mobile-nav-btn').forEach(b => b.classList.toggle('active', b.id === 'mnav-inspector'));
+    syncMobileBackdrop();
+  });
+  $('mnav-lvn').addEventListener('click', () => {
+    closeDrawersOnMobile(); setSuite('lepvisionnet');
+    document.querySelectorAll('.mobile-nav-btn').forEach(b => b.classList.toggle('active', b.id === 'mnav-lvn'));
+  });
+  if (isMobile()) closeDrawersOnMobile();
   document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => {
     document.querySelectorAll('.tab-btn').forEach(x => x.classList.toggle('active', x === b));
     document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === `tab-${b.dataset.tab}`));
@@ -1234,22 +1328,28 @@
       el.style.left = `${n.x}px`; el.style.top = `${n.y}px`;
       el.innerHTML = `<span class="node-vlan-badge" style="background:${v.color};">VLAN ${n.vlan}</span>${getDeviceIcon(n.type, v.color)}<div class="node-name">${n.name}</div><div class="node-ip">${n.ip}</div>`;
       let dragging = false, moved = false, sx = 0, sy = 0, ox = 0, oy = 0;
+      const getPt = (e) => e.touches && e.touches[0] ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : { x: e.clientX, y: e.clientY };
       const down = (e) => {
         e.stopPropagation(); dragging = true; moved = false;
-        sx = e.clientX; sy = e.clientY; ox = n.x; oy = n.y;
+        const p = getPt(e); sx = p.x; sy = p.y; ox = n.x; oy = n.y;
         const move = (ev) => {
           if (!dragging) return;
-          const dx = ev.clientX - sx, dy = ev.clientY - sy;
+          const pt = getPt(ev);
+          const dx = pt.x - sx, dy = pt.y - sy;
           if (Math.abs(dx) > 3 || Math.abs(dy) > 3) moved = true;
           if (moved && !state.cableMode) { n.x = Math.max(70, ox + dx); n.y = Math.max(60, oy + dy); el.style.left = `${n.x}px`; el.style.top = `${n.y}px`; renderLinks(); }
         };
         const up = () => {
-          dragging = false; document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up);
+          dragging = false;
+          document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up);
+          document.removeEventListener('touchmove', move); document.removeEventListener('touchend', up);
           if (moved) markDirty(); else handleNodeClick(n.id);
         };
         document.addEventListener('mousemove', move); document.addEventListener('mouseup', up);
+        document.addEventListener('touchmove', move, { passive: true }); document.addEventListener('touchend', up);
       };
       el.addEventListener('mousedown', down);
+      el.addEventListener('touchstart', down, { passive: true });
       layer.appendChild(el);
     });
   }
@@ -1493,10 +1593,8 @@
   initPalette();
   renderAll();
   renderQuiz();
-})();
+  if (isMobile()) closeDrawersOnMobile();
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js');
     }
-</script>
-</body>
-</html>
+})();
